@@ -1,0 +1,112 @@
+= aerospace-tree(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-tree
+// tag::purpose[]
+:manpurpose: Print the tree of every workspace in JSON format
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace tree [-h|--help]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+The output is an array with one object per workspace.
+Workspaces that are not visible are printed the same way as the visible ones.
+
+The object of a workspace has the following keys:
+
+`workspace`:: String. Workspace name
+`root-container`:: Container. The root of xref:guide.adoc#tree[the tiling tree]
+`floating-windows`:: Array of `{"window-id": <number>}`. Floating windows
+`macos-native-fullscreen-windows`:: Array of `{"window-id": <number>}`. Windows in macOS native fullscreen
+`macos-native-hidden-app-windows`:: Array of `{"window-id": <number>}`. Windows of apps that are hidden by macOS (`cmd-h`)
+
+A node of the tiling tree is either a container or a window. Every node has the following keys:
+
+`type`:: String. `container` or `window`
+`width`, `height`:: Number. The size that the layout assigns to the node, before inner gaps and accordion padding are applied.
+The share of a child in its container is the size of the child divided by the size of the container
+
+A container has in addition:
+
+`layout`:: String. `tiles` or `accordion`
+`orientation`:: String. `horizontal` or `vertical`
+`children`:: Array of nodes, in the order of the container
+
+A window has in addition:
+
+`window-id`:: Number. The same ID that `list-windows` prints as `%{window-id}`
+
+macOS native minimized windows don't belong to any workspace, and they are not printed.
+
+.Example. A window on the left, and an accordion of two windows on the right that takes two thirds of the monitor
+[source,json]
+----
+[
+  {
+    "floating-windows" : [
+      {
+        "window-id" : 4
+      }
+    ],
+    "macos-native-fullscreen-windows" : [],
+    "macos-native-hidden-app-windows" : [],
+    "root-container" : {
+      "children" : [
+        {
+          "height" : 1080,
+          "type" : "window",
+          "width" : 640,
+          "window-id" : 1
+        },
+        {
+          "children" : [
+            {
+              "height" : 1080,
+              "type" : "window",
+              "width" : 1280,
+              "window-id" : 2
+            },
+            {
+              "height" : 1080,
+              "type" : "window",
+              "width" : 1280,
+              "window-id" : 3
+            }
+          ],
+          "height" : 1080,
+          "layout" : "accordion",
+          "orientation" : "vertical",
+          "type" : "container",
+          "width" : 1280
+        }
+      ],
+      "height" : 1080,
+      "layout" : "tiles",
+      "orientation" : "horizontal",
+      "type" : "container",
+      "width" : 1920
+    },
+    "workspace" : "1"
+  }
+]
+----
+
+// =========================================================== Options
+include::util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]
