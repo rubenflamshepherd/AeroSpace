@@ -1,0 +1,66 @@
+# Fork only. Builds a signed release of the fork and publishes it as a Homebrew cask.
+# See dev-docs/fork.md
+name: fork-release
+
+on:
+  push:
+    tags:
+      - 'v*-tree.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - run: ./.github/gh-actions-runner-xcode-select.sh
+      - run: brew install bash fish xcbeautify swiftly
+      - run: swiftly init --skip-install --assume-yes --verbose && swiftly install
+      - name: Import the code signing certificate
+        env:
+          CODESIGN_P12_BASE64: ${{ secrets.CODESIGN_P12_BASE64 }}
+          CODESIGN_P12_PASSWORD: ${{ secrets.CODESIGN_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/codesign.keychain-db"
+          keychain_password="$(openssl rand -hex 24)"
+          base64 --decode <<< "$CODESIGN_P12_BASE64" > "$RUNNER_TEMP/codesign.p12"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$RUNNER_TEMP/codesign.p12" -P "$CODESIGN_P12_PASSWORD" -f pkcs12 -k "$keychain" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          # codesign only finds a self-signed identity in a keychain that is on the search list
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/codesign.p12"
+      - name: ./build-release.sh
+        run: ./build-release.sh --build-version "${GITHUB_REF_NAME#v}"
+      - name: cat build logs
+        if: ${{ failure() }}
+        run: cat ./.release/build-cli.log ./.release/build-app.log || true
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" ".release/AeroSpace-${GITHUB_REF_NAME}.zip" \
+            --title "$GITHUB_REF_NAME" \
+            --notes "AeroSpace ${GITHUB_REF_NAME%-tree.*} with the patches of this fork. See dev-docs/fork.md"
+      - name: Publish the Homebrew cask
+        run: |
+          set -euo pipefail
+          ./script/build-brew-cask.sh \
+            --cask-name aerospace \
+            --zip-uri "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/AeroSpace-$GITHUB_REF_NAME.zip" \
+            --build-version "${GITHUB_REF_NAME#v}"
+          default_branch="${{ github.event.repository.default_branch }}"
+          git fetch --depth 1 origin "$default_branch"
+          git worktree add "$RUNNER_TEMP/default-branch" FETCH_HEAD
+          mkdir -p "$RUNNER_TEMP/default-branch/Casks"
+          cp .release/aerospace.rb "$RUNNER_TEMP/default-branch/Casks/aerospace.rb"
+          cd "$RUNNER_TEMP/default-branch"
+          git add Casks/aerospace.rb
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Publish the Homebrew cask of $GITHUB_REF_NAME"
+          git push origin "HEAD:$default_branch"
