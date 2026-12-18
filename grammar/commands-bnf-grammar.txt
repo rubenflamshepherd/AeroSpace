@@ -90,6 +90,8 @@ aerospace -h;
 
     | summon-workspace [--fail-if-noop] <workspace> [--fail-if-noop]
 
+    | tree
+
     | trigger-binding <binding> --mode <mode_id>
     | trigger-binding --mode <mode_id> <binding>
 

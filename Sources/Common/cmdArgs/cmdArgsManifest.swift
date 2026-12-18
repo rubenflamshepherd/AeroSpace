@@ -43,6 +43,7 @@ public enum CmdKind: String, CaseIterable, Equatable, Sendable {
     case swap
     case test
     case testNot = "test-not"
+    case tree
     case triggerBinding = "trigger-binding"
 
     case _true = "true"
@@ -140,6 +141,8 @@ func initSubcommands() -> [String: any SubCommandParserProtocol] {
                 result[kind.rawValue] = SubCommandParser(parseTestCmdArgs)
             case .testNot:
                 result[kind.rawValue] = SubCommandParser(parseTestNotCmdArgs)
+            case .tree:
+                result[kind.rawValue] = SubCommandParser(TreeCmdArgs.init)
             case .triggerBinding:
                 result[kind.rawValue] = SubCommandParser(parseTriggerBindingCmdArgs)
             case ._true:

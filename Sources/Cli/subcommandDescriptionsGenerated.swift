@@ -41,6 +41,7 @@ let subcommandDescriptions = [
     ["  swap", "Swaps the focused window with another window."],
     ["  test-not", "Negative condition evaluation utility"],
     ["  test", "Condition evaluation utility"],
+    ["  tree", "Print the tree of every workspace in JSON format"],
     ["  trigger-binding", "Trigger AeroSpace binding as if it was pressed by user"],
     ["  true", "Return true value"],
     ["  volume", "Manipulate volume"],
